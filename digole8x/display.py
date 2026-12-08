@@ -100,10 +100,10 @@ class DigoleDisplay:
 
         # Top banner and fine divider; draw before writing text.
         self.rectangle(0, 0, 319, 47, self.HEADER, self.HEADER)
-        self.rectangle(0, 47, 319, 49, self.ACCENT, self.HEADER)
         self._text(2, 0, title[:24], self.WHITE, self.HEADER)
         self._text(2, 1, '8-CHANNEL STATUS', self.WHITE, self.HEADER)
-
+        self.rectangle(0, 48, 319, 50, self.ACCENT, self.HEADER)
+        
         # Eight independent aligned positions, retained from the legacy UI.
         # Keep channel numbers aligned over their indicator boxes, but
         # place the row labels at the left margin instead of beside CH 1.
