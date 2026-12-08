@@ -78,8 +78,8 @@ class DigoleDisplay:
             raise ValueError('kind must be tx or rx')
 
         # Retain the proven horizontal channel alignment from the old UI.
-        x1 = 116 + (port - 1) * 22
-        x2 = 130 + (port - 1) * 22
+        x1 = 118 + (port - 1) * 22
+        x2 = 132 + (port - 1) * 22
         y1 = 120 if kind == 'tx' else 144
         y2 = y1 + 18
         y1 += 3
