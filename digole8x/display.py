@@ -104,13 +104,16 @@ class DigoleDisplay:
         self._text(2, 1, '8-CHANNEL STATUS', self.WHITE, self.HEADER)
 
         # Eight independent aligned positions, retained from the legacy UI.
-        self._text(14, 4, 'CH 1 2 3 4 5 6 7 8')
-        self._text(12, 5, 'PTT')
-        self._text(12, 6, 'SQL')
+        # Keep channel numbers aligned over their indicator boxes, but
+        # place the row labels at the left margin instead of beside CH 1.
+        self._text(1, 4, 'CH')
+        self._text(17, 4, '1 2 3 4 5 6 7 8')
+        self._text(1, 5, 'PTT')
+        self._text(1, 6, 'SQL')
         for port in range(1, 9):
             self.indicator(port, 'tx', False)
             self.indicator(port, 'rx', False)
 
         # Quiet legend at the bottom, kept away from the activity area.
-        self.rectangle(0, 164, 319, 165, self.ACCENT)
+        self.rectangle(0, 185, 319, 186, self.ACCENT)
         self._text(2, 8, 'RED: TX    GREEN: RX')
