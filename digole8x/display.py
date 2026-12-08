@@ -99,8 +99,8 @@ class DigoleDisplay:
         self.font(51)
 
         # Top banner and fine divider; draw before writing text.
-        self.rectangle(0, 0, 319, 42, self.HEADER, self.HEADER)
-        self.rectangle(0, 42, 319, 44, self.ACCENT, self.HEADER)
+        self.rectangle(0, 0, 319, 47, self.HEADER, self.HEADER)
+        self.rectangle(0, 47, 319, 49, self.ACCENT, self.HEADER)
         self._text(2, 0, title[:24], self.WHITE, self.HEADER)
         self._text(2, 1, '8-CHANNEL STATUS', self.WHITE, self.HEADER)
 
