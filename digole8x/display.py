@@ -1,11 +1,24 @@
-"""Digole serial-command colour LCD transport, I²C only.
+"""Digole colour LCD driver and eight-port status layout.
 
-Preserves the original PI-REPEATER-8X command set and pixel layout.
+The physical Digole panel is used in 320x240 landscape orientation. The
+command transport and port mapping are unchanged from the field-tested
+migration; this module only changes the visual presentation.
 """
-import socket
-from subprocess import check_output
+
 
 class DigoleDisplay:
+    WIDTH = 320
+    HEIGHT = 240
+
+    # Digole's existing one-byte colour values (not 24-bit RGB).
+    BLACK = 0x00
+    WHITE = 0xFF
+    HEADER = 0x03
+    ACCENT = 0x1F
+    OUTLINE = 0x92
+    PTT_RED = 0xE0
+    SQL_GREEN = 0x7C
+
     def __init__(self, bus, address):
         self.bus = bus
         self.address = address
@@ -14,7 +27,6 @@ class DigoleDisplay:
         payload = list(command.encode('ascii')) + list(arguments)
         if any(not 0 <= n <= 255 for n in payload):
             raise ValueError('Digole command byte outside 0..255')
-        # Match original smbus.write_i2c_block_data(address, 0, bytes).
         if len(payload) > 32:
             raise ValueError('Digole SMBus payload exceeds 32 bytes')
         self.bus.write_i2c_block_data(self.address, 0, payload)
@@ -26,7 +38,7 @@ class DigoleDisplay:
         self.command('SC', color)
 
     def clear(self):
-        self.background(0)
+        self.background(self.BLACK)
         self.command('CL')
 
     def orientation(self, direction='left'):
@@ -39,42 +51,66 @@ class DigoleDisplay:
         self.command('TP', x, y)
 
     def line(self, label):
-        # Keep under the SMBus 32-byte limit, incl. TT and terminator.
         self.command('TT', *(label.encode('ascii', 'replace')[:28] + b'\n\r'))
 
     def rectangle(self, x1, y1, x2, y2, fg, bg=0):
-        # Digole uses 255 then remainder to encode coordinates >=255.
-        def coord(v):
-            if not 0 <= v <= 510:
+        # Preserve the legacy Digole encoding for coordinates >= 255.
+        def coord(value):
+            if not 0 <= value <= 510:
                 raise ValueError('coordinate out of original Digole range')
-            return [v] if v < 255 else [255, v - 255]
+            return [value] if value < 255 else [255, value - 255]
+
         self.background(bg)
         self.foreground(fg)
         self.command('FR', *coord(x1), *coord(y1), *coord(x2), *coord(y2))
 
+    def _text(self, x, row, label, foreground=WHITE, background=BLACK):
+        self.background(background)
+        self.foreground(foreground)
+        self.position(x, row)
+        self.line(label)
+
     def indicator(self, port, kind, active):
+        """Update one indicator only; never clear the other seven channels."""
         if port not in range(1, 9):
             raise ValueError('port must be 1..8')
         if kind not in ('tx', 'rx'):
             raise ValueError('kind must be tx or rx')
+
+        # Retain the proven horizontal channel alignment from the old UI.
         x1 = 123 + port * 22
-        y1, color = (120, 0xe0) if kind == 'tx' else (144, 0x7c)
-        self.rectangle(x1, y1, 137 + port * 22, y1 + 18, color if active else 0)
+        x2 = 137 + port * 22
+        y1 = 120 if kind == 'tx' else 144
+        y2 = y1 + 18
+        active_color = self.PTT_RED if kind == 'tx' else self.SQL_GREEN
+
+        # Always-visible border makes idle channels distinguishable.
+        self.rectangle(x1, y1, x2, y2, self.OUTLINE)
+        self.rectangle(
+            x1 + 2, y1 + 2, x2 - 2, y2 - 2,
+            active_color if active else self.BLACK,
+        )
 
     def setup(self, title='SVXLINK ICS-8X'):
+        """Draw one fixed layout, then initialise 16 idle indicators."""
         self.clear()
         self.orientation('left')
-        self.background(0)
-        self.foreground(255)
         self.font(51)
-        self.position(0, 0)
-        self.line(title)
-        self.position(14, 4)
-        self.line('CH 1 2 3 4 5 6 7 8')
-        self.position(12, 5)
-        self.line('PTT')
-        self.position(12, 6)
-        self.line('SQL')
+
+        # Top banner and fine divider; draw before writing text.
+        self.rectangle(0, 0, 319, 42, self.HEADER, self.HEADER)
+        self.rectangle(0, 42, 319, 44, self.ACCENT, self.HEADER)
+        self._text(2, 0, title[:24], self.WHITE, self.HEADER)
+        self._text(2, 1, '8-CHANNEL STATUS', self.WHITE, self.HEADER)
+
+        # Eight independent aligned positions, retained from the legacy UI.
+        self._text(14, 4, 'CH 1 2 3 4 5 6 7 8')
+        self._text(12, 5, 'PTT')
+        self._text(12, 6, 'SQL')
         for port in range(1, 9):
-            self.indicator(port, 'rx', False)
             self.indicator(port, 'tx', False)
+            self.indicator(port, 'rx', False)
+
+        # Quiet legend at the bottom, kept away from the activity area.
+        self.rectangle(0, 164, 319, 165, self.ACCENT)
+        self._text(2, 8, 'RED: TX    GREEN: RX')
