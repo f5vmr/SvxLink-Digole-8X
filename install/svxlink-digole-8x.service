@@ -1,0 +1,16 @@
+[Unit]
+Description=SvxLink ICS-8X Digole eight-channel LCD
+After=svxlink.service
+Wants=svxlink.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/opt/svxlink-digole-8x/.venv/bin/python -m digole8x.app
+WorkingDirectory=/opt/svxlink-digole-8x
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
