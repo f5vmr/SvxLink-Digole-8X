@@ -82,6 +82,7 @@ class DigoleDisplay:
         x2 = 130 + (port - 1) * 22
         y1 = 120 if kind == 'tx' else 144
         y2 = y1 + 18
+        y1 += 3
         active_color = self.PTT_RED if kind == 'tx' else self.SQL_GREEN
 
         # Always-visible border makes idle channels distinguishable.
